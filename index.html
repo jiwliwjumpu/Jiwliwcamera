@@ -1,0 +1,1896 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JIWLIWCAMERA — ระบบจองคิวเช่ากล้องดิจิตอล</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Mali & Prompt & Quicksand สำหรับฟอนต์น่ารักละมุนเข้ากับธีม -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Mali:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Prompt:wght@300;400;500;600&family=Quicksand:wght@600;700&display=swap" rel="stylesheet">
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            cute: ['"Mali"', '"Prompt"', 'sans-serif'],
+            sans: ['"Prompt"', 'sans-serif'],
+            brand: ['"Quicksand"', '"Mali"', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              plum: '#6E4566',      /* สีตัวอักษรหลักม่วงพลัมเข้มตามโปสเตอร์ */
+              plumLight: '#8E6285',
+              pink: '#F3B6D0',      /* ชมพูพาสเทล */
+              pinkSoft: '#FCE8F1',
+              pinkDeep: '#E28DB2',
+              lilac: '#E6DCEB',     /* ม่วงลาเวนเดอร์อ่อน */
+              cream: '#FFFDFB',     /* พื้นหลังครีมขาว */
+              mint: '#D5F2E3',      /* เขียวพาสเทลสำหรับวันว่าง */
+              mintText: '#26734D',
+              coral: '#FAD4D8',     /* แดงพาสเทลสำหรับวันไม่ว่าง */
+              coralText: '#A63A48',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* พื้นหลังสีน้ำม่วงอ่อนไล่เฉดนุ่มนวลและขอบตาราง Gingham สีชมพูพาสเทลด้านล่าง */
+    body {
+      background-color: #F6EFF4;
+      background-image: 
+        radial-gradient(circle at 12% 15%, rgba(230, 212, 228, 0.85) 0%, transparent 45%),
+        radial-gradient(circle at 88% 25%, rgba(245, 214, 229, 0.75) 0%, transparent 50%),
+        radial-gradient(circle at 50% 65%, rgba(226, 210, 228, 0.65) 0%, transparent 60%);
+      color: #6E4566;
+      min-height: 100vh;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* ลายตารางหมากรุก Gingham สีชมพูพาสเทล */
+    .gingham-pattern {
+      background-color: #ffffff;
+      background-image:
+        linear-gradient(90deg, rgba(232, 165, 196, 0.38) 50%, transparent 50%),
+        linear-gradient(rgba(232, 165, 196, 0.38) 50%, transparent 50%);
+      background-size: 36px 36px;
+    }
+
+    .gingham-header-strip {
+      background-color: #FFF9FC;
+      background-image:
+        linear-gradient(90deg, rgba(243, 182, 208, 0.28) 50%, transparent 50%),
+        linear-gradient(rgba(243, 182, 208, 0.28) 50%, transparent 50%);
+      background-size: 24px 24px;
+    }
+
+    /* การ์ดสไตล์โปสเตอร์ JIWLIWCAMERA */
+    .poster-card {
+      background: rgba(255, 253, 251, 0.96);
+      border-radius: 28px;
+      box-shadow: 0 12px 32px -8px rgba(110, 69, 102, 0.12), 0 0 0 2px rgba(243, 182, 208, 0.45);
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease;
+    }
+
+    .poster-card:hover {
+      box-shadow: 0 18px 38px -8px rgba(110, 69, 102, 0.18), 0 0 0 2px rgba(226, 141, 178, 0.7);
+    }
+
+    /* เอฟเฟกต์ประกายวิ้งๆ */
+    @keyframes floatSparkle {
+      0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.75; }
+      50% { transform: scale(1.16) rotate(8deg); opacity: 1; }
+    }
+    .sparkle-anim {
+      animation: floatSparkle 3.5s ease-in-out infinite;
+    }
+    .sparkle-anim-delay {
+      animation: floatSparkle 4.2s ease-in-out 1.4s infinite;
+    }
+
+    /* Custom Scrollbar น่ารักๆ */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #FCE8F1;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #E28DB2;
+      border-radius: 999px;
+    }
+
+    /* สไตล์ช่องวันในปฏิทิน */
+    .cal-day {
+      transition: all 0.18s ease;
+    }
+    .cal-day:not(:disabled):hover {
+      transform: translateY(-2px);
+    }
+  </style>
+</head>
+<body class="font-sans antialiased pb-24 flex flex-col justify-between">
+
+  <!-- ลายตาราง Gingham ด้านล่างสุดของหน้าจอ (เอกลักษณ์จากโปสเตอร์) -->
+  <div class="fixed bottom-0 left-0 right-0 h-16 gingham-pattern border-t-2 border-brand-pink/40 pointer-events-none z-0"></div>
+
+  <!-- ประกายวิ้งๆ ตกแต่งพื้นหลัง -->
+  <div class="fixed top-20 left-4 md:left-12 pointer-events-none z-0 text-brand-pinkDeep/60 sparkle-anim">
+    <svg width="42" height="42" viewBox="0 0 60 60" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M30 2 C30 20, 40 30, 58 30 C40 30, 30 40, 30 58 C30 40, 20 30, 2 30 C20 30, 30 20, 30 2 Z" />
+    </svg>
+  </div>
+  <div class="fixed top-44 right-5 md:right-14 pointer-events-none z-0 text-brand-pinkDeep/50 sparkle-anim-delay">
+    <svg width="32" height="32" viewBox="0 0 60 60" fill="none" stroke="currentColor" stroke-width="2.2">
+      <path d="M30 2 C30 20, 40 30, 58 30 C40 30, 30 40, 30 58 C30 40, 20 30, 2 30 C20 30, 30 20, 30 2 Z" />
+    </svg>
+  </div>
+
+  <!-- กล่องแจ้งเตือน Toast / Message Box (แทน alert) -->
+  <div id="toast-container" class="fixed top-5 right-4 left-4 md:left-auto md:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Header & Navigation Bar -->
+  <header class="sticky top-0 z-30 backdrop-blur-md bg-brand-cream/90 border-b-2 border-brand-pink/40 shadow-sm">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3">
+      <!-- โลโก้ร้าน -->
+      <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchTab('booking')">
+        <div class="w-10 h-10 rounded-2xl bg-brand-pinkSoft border-2 border-brand-pink flex items-center justify-center text-brand-plum shadow-inner">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
+            <circle cx="12" cy="13" r="3.5"/>
+            <circle cx="18" cy="10" r="0.8" fill="currentColor"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="font-brand font-bold text-xl tracking-[0.18em] text-brand-plum leading-none">JIWLIWCAMERA</h1>
+          <p class="font-cute text-xs text-brand-plumLight mt-0.5">บริการเช่ากล้องดิจิตอลโทนละมุน ✨</p>
+        </div>
+      </div>
+
+      <!-- แท็บสลับหน้า -->
+      <nav class="flex items-center bg-brand-pinkSoft/80 p-1.5 rounded-full border border-brand-pink/60 w-full sm:w-auto justify-center">
+        <button id="tab-btn-booking" onclick="switchTab('booking')" class="flex-1 sm:flex-initial px-4 py-2 rounded-full font-cute font-semibold text-sm transition-all bg-brand-plum text-white shadow-sm flex items-center justify-center gap-1.5">
+          <span>📸 จองคิวเช่ากล้อง</span>
+        </button>
+        <button id="tab-btn-queue" onclick="switchTab('queue')" class="flex-1 sm:flex-initial px-4 py-2 rounded-full font-cute font-semibold text-sm transition-all text-brand-plum hover:bg-white/60 flex items-center justify-center gap-1.5">
+          <span>🗓️ ตารางคิวจองทั้งหมด</span>
+          <span id="queue-badge" class="bg-brand-pinkDeep text-white text-xs px-2 py-0.5 rounded-full font-sans">0</span>
+        </button>
+        <button id="tab-btn-admin" onclick="switchTab('admin')" class="flex-1 sm:flex-initial px-4 py-2 rounded-full font-cute font-semibold text-sm transition-all text-brand-plum hover:bg-white/60 flex items-center justify-center gap-1.5">
+          <span>🗄️ ประวัติเครื่องแอดมิน</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- แถบสถานะการบันทึกบนเครื่องแอดมินแบบย่อ (แสดงให้เห็นชัดเจนทุกหน้า) -->
+  <div class="relative z-10 max-w-5xl mx-auto w-full px-4 pt-3">
+    <div class="bg-white/85 backdrop-blur-sm border border-brand-pink/60 rounded-2xl px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div class="flex items-center gap-2 font-cute text-brand-plum">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block animate-pulse"></span>
+        <span>โหมดบันทึกบนเครื่องแอดมิน (Device Storage):</span>
+        <strong id="storage-status-text" class="text-brand-plum">พร้อมใช้งาน • บันทึกอัตโนมัติในเครื่องนี้</strong>
+      </div>
+      <div class="flex items-center gap-3 text-[11px] text-brand-plumLight">
+        <span>จำนวนบันทึกทั้งหมด: <strong id="storage-total-count" class="text-brand-plum">0</strong> รายการ</span>
+        <span class="hidden sm:inline">อัปเดตล่าสุด: <strong id="storage-last-sync" class="text-brand-plum">-</strong></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main class="relative z-10 max-w-5xl mx-auto w-full px-4 pt-4 pb-10">
+        </div>
+      </div>
+
+      <!-- ส่วนที่ 2 & 3: ปฏิทินเช็คคิวว่าง + ฟอร์มกรอกข้อมูลการจอง -->
+      <div id="booking-workspace" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        
+        <!-- ฝั่งซ้าย (7 คอลัมน์): ปฏิทินเช็คคิวว่างและเลือกวัน-เวลา -->
+        <div class="lg:col-span-7 poster-card p-5 md:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b-2 border-dashed border-brand-pink/50">
+            <div class="flex items-center gap-2">
+              <span class="w-7 h-7 rounded-full bg-brand-plum text-white font-brand font-bold text-sm flex items-center justify-center">2</span>
+              <div>
+                <h2 class="font-cute font-bold text-lg text-brand-plum">ปฏิทินเช็คคิวว่าง & เลือกวันรับกล้อง</h2>
+                <p class="text-xs text-brand-plumLight">กำลังเช็คคิวรุ่น: <strong id="cal-selected-cam-name" class="text-brand-plum">Canon PowerShot A2200</strong></p>
+              </div>
+            </div>
+            
+            <!-- ปุ่มเลื่อนเดือน -->
+            <div class="flex items-center gap-1.5 bg-brand-pinkSoft/70 px-2 py-1 rounded-full border border-brand-pink/60">
+              <button type="button" onclick="changeMonth(-1)" class="w-8 h-8 rounded-full hover:bg-white flex items-center justify-center text-brand-plum transition" title="เดือนก่อนหน้า">
+                ◀
+              </button>
+              <span id="calendar-month-label" class="font-cute font-bold text-sm px-2 min-w-[125px] text-center text-brand-plum">
+                ธันวาคม 2569
+              </span>
+              <button type="button" onclick="changeMonth(1)" class="w-8 h-8 rounded-full hover:bg-white flex items-center justify-center text-brand-plum transition" title="เดือนถัดไป">
+                ▶
+              </button>
+            </div>
+          </div>
+
+          <!-- คำอธิบายสัญลักษณ์สีในปฏิทิน -->
+          <div class="flex flex-wrap items-center gap-3 text-xs my-3.5 bg-brand-cream px-3 py-2 rounded-2xl border border-brand-pink/40">
+            <div class="flex items-center gap-1.5">
+              <span class="w-3.5 h-3.5 rounded-md bg-brand-mint border border-brand-mintText/40 inline-block"></span>
+              <span>วันว่าง (คลิกเลือกได้)</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-3.5 h-3.5 rounded-md bg-brand-coral border border-brand-coralText/40 inline-block"></span>
+              <span>คิวเต็ม / ไม่ว่าง</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-3.5 h-3.5 rounded-md bg-brand-plum inline-block"></span>
+              <span>ช่วงวันที่คุณเลือก</span>
+            </div>
+          </div>
+
+          <!-- หัวตารางวันในสัปดาห์ -->
+          <div class="grid grid-cols-7 gap-1.5 text-center font-cute font-semibold text-xs text-brand-plumLight mb-2">
+            <div class="text-rose-400">อา.</div>
+            <div>จ.</div>
+            <div>อ.</div>
+            <div>พ.</div>
+            <div>พฤ.</div>
+            <div>ศ.</div>
+            <div class="text-purple-500">ส.</div>
+          </div>
+
+          <!-- ตารางวันที่ -->
+          <div id="calendar-days-grid" class="grid grid-cols-7 gap-1.5">
+            <!-- ช่องวันที่สร้างผ่าน JS -->
+          </div>
+
+          <!-- แสดงช่วงวันที่คำนวณอัตโนมัติ & เวลาที่รับ-คืนกล้อง -->
+          <div class="mt-5 pt-4 border-t-2 border-dashed border-brand-pink/50 space-y-4">
+            <div class="bg-brand-pinkSoft/55 rounded-2xl p-3.5 border border-brand-pink/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <p class="text-xs text-brand-plumLight font-cute">ช่วงวันที่เช่าที่คำนวณอัตโนมัติ (<span id="pkg-days-text">1 วัน</span>)</p>
+                <p id="selected-date-range-display" class="font-cute font-bold text-sm md:text-base text-brand-plum mt-0.5">
+                  กรุณาจิ้มเลือกวันรับกล้องในปฏิทินด้านบน ✨
+                </p>
+              </div>
+              <button type="button" onclick="clearSelectedDate()" id="btn-clear-date" class="hidden text-xs font-cute text-brand-coralText underline hover:opacity-80 self-start sm:self-center">
+                ล้างวันที่เลือก
+              </button>
+            </div>
+
+            <!-- เลือกเวลารับกล้อง และ เวลาคืนกล้อง -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block font-cute font-semibold text-xs text-brand-plum mb-1">⏰ เวลาที่รับกล้อง (วันที่เริ่มเช่า)</label>
+                <select id="pickup-time" onchange="updateSummary()" class="w-full rounded-2xl border-2 border-brand-pink/60 bg-white px-3.5 py-2.5 text-sm font-medium text-brand-plum focus:outline-none focus:border-brand-plum">
+                  <option value="09:00 น.">09:00 น.</option>
+                  <option value="10:00 น." selected>10:00 น.</option>
+                  <option value="11:00 น.">11:00 น.</option>
+                  <option value="12:00 น.">12:00 น.</option>
+                  <option value="13:00 น.">13:00 น.</option>
+                  <option value="14:00 น.">14:00 น.</option>
+                  <option value="15:00 น.">15:00 น.</option>
+                  <option value="16:00 น.">16:00 น.</option>
+                  <option value="17:00 น.">17:00 น.</option>
+                  <option value="18:00 น.">18:00 น.</option>
+                  <option value="19:00 น.">19:00 น.</option>
+                  <option value="20:00 น.">20:00 น.</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-cute font-semibold text-xs text-brand-plum mb-1">🕰️ เวลาที่คืนกล้อง (วันครบกำหนดคืน)</label>
+                <select id="return-time" onchange="updateSummary()" class="w-full rounded-2xl border-2 border-brand-pink/60 bg-white px-3.5 py-2.5 text-sm font-medium text-brand-plum focus:outline-none focus:border-brand-plum">
+                  <option value="09:00 น.">09:00 น.</option>
+                  <option value="10:00 น.">10:00 น.</option>
+                  <option value="11:00 น.">11:00 น.</option>
+                  <option value="12:00 น.">12:00 น.</option>
+                  <option value="13:00 น.">13:00 น.</option>
+                  <option value="14:00 น.">14:00 น.</option>
+                  <option value="15:00 น.">15:00 น.</option>
+                  <option value="16:00 น.">16:00 น.</option>
+                  <option value="17:00 น.">17:00 น.</option>
+                  <option value="18:00 น." selected>18:00 น.</option>
+                  <option value="19:00 น.">19:00 น.</option>
+                  <option value="20:00 น.">20:00 น.</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ฝั่งขวา (5 คอลัมน์): ฟอร์มกรอกข้อมูลการจอง & สรุปยอด -->
+        <div class="lg:col-span-5 poster-card p-5 md:p-6">
+          <div class="flex items-center gap-2 pb-4 border-b-2 border-dashed border-brand-pink/50">
+            <span class="w-7 h-7 rounded-full bg-brand-plum text-white font-brand font-bold text-sm flex items-center justify-center">3</span>
+            <div>
+              <h2 class="font-cute font-bold text-lg text-brand-plum">ข้อมูลผู้จอง & สรุปยอด</h2>
+              <p class="text-xs text-brand-plumLight">กรอกข้อมูลให้ครบถ้วนเพื่อล็อกคิวทันที</p>
+            </div>
+          </div>
+
+          <form id="booking-form" onsubmit="handleBookingSubmit(event)" class="mt-4 space-y-3.5">
+            <div>
+              <label class="block font-cute font-semibold text-xs text-brand-plum mb-1">ชื่อ-นามสกุล หรือ ชื่อเล่น <span class="text-rose-500">*</span></label>
+              <input type="text" id="cust-name" required placeholder="เช่น น้องจิวหลิว / พิมพ์ชนก" class="w-full rounded-2xl border-2 border-brand-pink/60 bg-white px-3.5 py-2.5 text-sm text-brand-plum placeholder-brand-plumLight/50 focus:outline-none focus:border-brand-plum" />
+            </div>
+
+            <div>
+              <label class="block font-cute font-semibold text-xs text-brand-plum mb-1">ชื่อ IG หรือ Line ID สำหรับติดต่อ <span class="text-rose-500">*</span></label>
+              <input type="text" id="cust-social" required placeholder="เช่น IG: @jiwliw.cam / Line: jiwliw99" class="w-full rounded-2xl border-2 border-brand-pink/60 bg-white px-3.5 py-2.5 text-sm text-brand-plum placeholder-brand-plumLight/50 focus:outline-none focus:border-brand-plum" />
+            </div>
+
+            <div>
+              <label class="block font-cute font-semibold text-xs text-brand-plum mb-1">เบอร์โทรศัพท์ติดต่อ <span class="text-rose-500">*</span></label>
+              <input type="tel" id="cust-phone" required placeholder="เช่น 089-123-4567" class="w-full rounded-2xl border-2 border-brand-pink/60 bg-white px-3.5 py-2.5 text-sm text-brand-plum placeholder-brand-plumLight/50 focus:outline-none focus:border-brand-plum" />
+            </div>
+
+            <div>
+              <label class="block font-cute font-semibold text-xs text-brand-plum mb-1">ช่องทางรับ-ส่งกล้อง <span class="text-rose-500">*</span></label>
+              <select id="cust-delivery" onchange="updateSummary()" class="w-full rounded-2xl border-2 border-brand-pink/60 bg-white px-3.5 py-2.5 text-sm text-brand-plum focus:outline-none focus:border-brand-plum">
+                <option value="นัดรับหน้าร้าน / จุดนัดพบ (ฟรี)">📍 นัดรับหน้าร้าน / จุดนัดพบ (ฟรี)</option>
+                <option value="ส่งแมสเซนเจอร์ (Grab / Lalamove)">🛵 ส่งแมสเซนเจอร์ (คิดค่าส่งตามระยะทางจริง)</option>
+                <option value="จัดส่งพัสดุ EMS / Flash">📦 จัดส่งพัสดุ EMS / Flash (ส่งล่วงหน้า 1 วัน)</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block font-cute font-semibold text-xs text-brand-plum mb-1">หมายเหตุเพิ่มเติม (ถ้ามี)</label>
+              <input type="text" id="cust-note" placeholder="เช่น ขอสายคล้องข้อมือสีชมพู, นัดรับหน้าม." class="w-full rounded-2xl border-2 border-brand-pink/60 bg-white px-3.5 py-2 text-sm text-brand-plum placeholder-brand-plumLight/50 focus:outline-none focus:border-brand-plum" />
+            </div>
+
+            <!-- กล่องสรุปยอดราคาเช่า -->
+            <div class="mt-4 rounded-2xl gingham-header-strip border-2 border-brand-pink p-4 space-y-2">
+              <div class="flex justify-between text-xs text-brand-plumLight">
+                <span>รุ่นกล้องที่เลือก:</span>
+                <span id="sum-camera" class="font-semibold text-brand-plum">Canon PowerShot A2200</span>
+              </div>
+              <div class="flex justify-between text-xs text-brand-plumLight">
+                <span>แพ็กเกจระยะเวลา:</span>
+                <span id="sum-package" class="font-semibold text-brand-plum">1 วัน (89 บาท)</span>
+              </div>
+              <div class="flex justify-between text-xs text-brand-plumLight">
+                <span>วัน-เวลารับกล้อง:</span>
+                <span id="sum-pickup" class="font-semibold text-brand-plum">ยังไม่ระบุวันที่</span>
+              </div>
+              <div class="flex justify-between text-xs text-brand-plumLight">
+                <span>วัน-เวลาคืนกล้อง:</span>
+                <span id="sum-return" class="font-semibold text-brand-plum">-</span>
+              </div>
+              <div class="pt-2 border-t border-brand-pink/60 flex items-baseline justify-between">
+                <span class="font-cute font-bold text-sm text-brand-plum">ยอดรวมค่าเช่าสุทธิ</span>
+                <div class="text-right">
+                  <span id="sum-total-price" class="font-cute font-bold text-2xl text-brand-plum">89</span>
+                  <span class="font-cute font-bold text-sm text-brand-plum"> บาท</span>
+                </div>
+              </div>
+            </div>
+
+            <button type="submit" class="w-full py-3.5 px-6 rounded-2xl bg-brand-plum hover:bg-[#593452] active:scale-[0.99] text-white font-cute font-bold text-base shadow-lg shadow-brand-plum/25 transition-all flex items-center justify-center gap-2 cursor-pointer">
+              <span>✨ ยืนยันการจองคิวเช่ากล้อง ✨</span>
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Footer ลายเซ็น thank you สไตล์โปสเตอร์ -->
+      <div class="text-center pt-4 pb-2">
+        <div class="inline-flex items-center gap-3 text-brand-plum/80">
+          <span class="h-[1px] w-12 bg-brand-plum/40"></span>
+          <span class="font-cute italic text-lg tracking-wider">thank you • JIWLIWCAMERA</span>
+          <span class="h-[1px] w-12 bg-brand-plum/40"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: ตารางคิวจองทั้งหมด (Queue List & Admin) ==================== -->
+    <section id="view-queue" class="hidden space-y-6">
+      <div class="poster-card p-5 md:p-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b-2 border-dashed border-brand-pink/50">
+          <div>
+            <h2 class="font-cute font-bold text-xl text-brand-plum flex items-center gap-2">
+              <span>🗓️ ตารางคิวจองทั้งหมด (JIWLIWCAMERA)</span>
+            </h2>
+            <p class="text-xs text-brand-plumLight mt-0.5">ตรวจสอบรายการจองคิว เปลี่ยนสถานะการรับ-คืนกล้อง หรือยกเลิกคิว (ปฏิทินจะอัปเดตให้อัตโนมัติ)</p>
+          </div>
+
+          <!-- ตัวกรองตามรุ่นกล้องและสถานะ -->
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="filter-camera" onchange="renderQueueList()" class="rounded-full border-2 border-brand-pink/70 bg-white px-3.5 py-1.5 text-xs font-cute font-semibold text-brand-plum focus:outline-none">
+              <option value="all">📸 กล้องทุกรุ่น</option>
+              <option value="a2200">Canon PowerShot A2200 (สีดำ)</option>
+              <option value="a2300">Canon PowerShot A2300 (สีฟ้า)</option>
+            </select>
+
+            <select id="filter-status" onchange="renderQueueList()" class="rounded-full border-2 border-brand-pink/70 bg-white px-3.5 py-1.5 text-xs font-cute font-semibold text-brand-plum focus:outline-none">
+              <option value="all">✨ ทุกสถานะ</option>
+              <option value="ยืนยันคิวแล้ว">ยืนยันคิวแล้ว</option>
+              <option value="รับกล้องแล้ว">รับกล้องแล้ว</option>
+              <option value="คืนกล้องเรียบร้อย">คืนกล้องเรียบร้อย</option>
+              <option value="ยกเลิกคิว">ยกเลิกคิว</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- สรุปสถิติคิวแบบย่อ -->
+        <div id="queue-stats-bar" class="grid grid-cols-2 sm:grid-cols-4 gap-3 my-4">
+          <!-- เติมข้อมูลผ่าน JS -->
+        </div>
+
+        <!-- รายการคิวจอง -->
+        <div id="queue-list-container" class="space-y-3 mt-4">
+          <!-- การ์ดรายการคิวสร้างผ่าน JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: ประวัติการจองบนเครื่องแอดมิน (Admin History & Backup) ==================== -->
+    <section id="view-admin" class="hidden space-y-6">
+      <div class="poster-card p-5 md:p-6 space-y-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b-2 border-dashed border-brand-pink/50">
+          <div>
+            <div class="inline-flex items-center gap-1.5 bg-brand-pinkSoft text-brand-plum text-[11px] font-cute font-bold px-3 py-0.5 rounded-full border border-brand-pink mb-1">
+              <span>🔐 ADMIN DEVICE VAULT</span>
+            </div>
+            <h2 class="font-cute font-bold text-xl text-brand-plum">
+              ประวัติการจองทั้งหมดบนเครื่องแอดมิน & สำรองข้อมูล
+            </h2>
+            <p class="text-xs text-brand-plumLight mt-0.5">
+              เก็บประวัติทุกคิว (ทั้งที่กำลังเช่า เสร็จสิ้น และยกเลิกแล้ว) ไว้ในเครื่องนี้ พร้อมส่งออกไฟล์ JSON/CSV เก็บไว้ในเครื่องแอดมินและนำกลับมาเปิดดู/กู้คืนได้ทุกเมื่อ
+            </p>
+          </div>
+
+          <!-- ปุ่ม Export / Import สำรองข้อมูลลงเครื่องแอดมิน -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="exportBookingsJSON()" class="px-3.5 py-2 rounded-2xl bg-brand-plum hover:bg-[#593452] text-white font-cute font-bold text-xs shadow-sm transition flex items-center gap-1.5 cursor-pointer">
+              <span>💾 สำรองไฟล์ JSON</span>
+            </button>
+            <button type="button" onclick="exportBookingsCSV()" class="px-3.5 py-2 rounded-2xl bg-brand-pinkSoft hover:bg-brand-pink/60 text-brand-plum font-cute font-bold text-xs border border-brand-pink transition flex items-center gap-1.5 cursor-pointer">
+              <span>📊 ส่งออก CSV (Excel)</span>
+            </button>
+            <label class="px-3.5 py-2 rounded-2xl bg-white hover:bg-brand-pinkSoft/40 text-brand-plum font-cute font-bold text-xs border-2 border-dashed border-brand-pinkDeep transition flex items-center gap-1.5 cursor-pointer">
+              <span>📥 นำเข้าไฟล์สำรอง</span>
+              <input type="file" id="import-file-input" accept=".json,.csv" onchange="handleImportFile(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <!-- กล่องข้อมูลสถานะการบันทึกบนเครื่องแอดมิน -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 bg-brand-cream rounded-2xl p-4 border border-brand-pink/60 text-xs">
+          <div>
+            <span class="text-brand-plumLight font-cute block">ตำแหน่งจัดเก็บข้อมูล:</span>
+            <strong class="text-brand-plum">LocalStorage บนเครื่องนี้ (jiwliwcamera_bookings_v1)</strong>
+          </div>
+          <div>
+            <span class="text-brand-plumLight font-cute block">คำแนะนำป้องกันข้อมูลหายเมื่อล้างแคช:</span>
+            <strong class="text-brand-plum">กด "สำรองไฟล์ JSON" เก็บไว้ในโฟลเดอร์เครื่องแอดมินเป็นระยะ</strong>
+          </div>
+          <div class="flex md:justify-end items-center">
+            <button type="button" onclick="promptClearAllHistory()" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-cute font-semibold text-xs border border-rose-200 transition cursor-pointer">
+              🗑️ ล้างประวัติทั้งหมดในเครื่อง
+            </button>
+          </div>
+        </div>
+
+        <!-- แถบค้นหาและกรองประวัติแอดมิน -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="lg:col-span-2">
+            <label class="block font-cute font-semibold text-xs text-brand-plum mb-1">🔍 ค้นหาชื่อผู้จอง / รหัสคิว / IG / Line / เบอร์โทร</label>
+            <input type="text" id="admin-search-input" oninput="renderAdminHistory()" placeholder="พิมพ์คำค้นหา เช่น JLW-1001, พลอยใส, @ploysai..." class="w-full rounded-2xl border-2 border-brand-pink/60 bg-white px-3.5 py-2 text-xs text-brand-plum placeholder-brand-plumLight/50 focus:outline-none focus:border-brand-plum" />
+          </div>
+          <div>
+            <label class="block font-cute font-semibold text-xs text-brand-plum mb-1">หมวดประวัติ</label>
+            <select id="admin-category-filter" onchange="renderAdminHistory()" class="w-full rounded-2xl border-2 border-brand-pink/60 bg-white px-3 py-2 text-xs font-cute font-semibold text-brand-plum focus:outline-none">
+              <option value="all">ทั้งหมด (ทุกสถานะ)</option>
+              <option value="active">กำลังจอง / กำลังเช่าอยู่</option>
+              <option value="completed">คืนกล้องเรียบร้อยแล้ว</option>
+              <option value="cancelled">ยกเลิกคิวแล้ว</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-cute font-semibold text-xs text-brand-plum mb-1">รุ่นกล้อง</label>
+            <select id="admin-camera-filter" onchange="renderAdminHistory()" class="w-full rounded-2xl border-2 border-brand-pink/60 bg-white px-3 py-2 text-xs font-cute font-semibold text-brand-plum focus:outline-none">
+              <option value="all">กล้องทุกรุ่น</option>
+              <option value="a2200">Canon A2200 (ดำ)</option>
+              <option value="a2300">Canon A2300 (ฟ้า)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- ตาราง/รายการประวัติการจองสำหรับแอดมิน -->
+        <div id="admin-history-container" class="space-y-3">
+          <!-- แสดงรายการประวัติผ่าน JS -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODAL: แก้ไขวัน-เวลาของคิว (Admin Edit Schedule) ==================== -->
+  <div id="edit-schedule-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-brand-plum/45 backdrop-blur-sm">
+    <div class="bg-white w-full max-w-md rounded-3xl border-2 border-brand-pink p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-brand-pink/50 pb-3">
+        <div>
+          <h4 class="font-cute font-bold text-lg text-brand-plum">✏️ แก้ไขวัน-เวลาการจอง</h4>
+          <p id="edit-modal-subtitle" class="text-xs text-brand-plumLight">#JLW-XXXX</p>
+        </div>
+        <button type="button" onclick="closeEditScheduleModal()" class="w-8 h-8 rounded-full bg-brand-pinkSoft text-brand-plum font-bold">✕</button>
+      </div>
+
+      <form id="edit-schedule-form" onsubmit="handleSaveScheduleEdit(event)" class="space-y-3 text-xs">
+        <input type="hidden" id="edit-booking-id" />
+        <div>
+          <label class="block font-cute font-semibold text-brand-plum mb-1">วันที่เริ่มรับกล้อง</label>
+          <input type="date" id="edit-start-date" required class="w-full rounded-2xl border-2 border-brand-pink/60 px-3 py-2 text-brand-plum focus:outline-none focus:border-brand-plum" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-cute font-semibold text-brand-plum mb-1">เวลารับกล้อง</label>
+            <input type="text" id="edit-pickup-time" required placeholder="เช่น 10:00 น." class="w-full rounded-2xl border-2 border-brand-pink/60 px-3 py-2 text-brand-plum focus:outline-none focus:border-brand-plum" />
+          </div>
+          <div>
+            <label class="block font-cute font-semibold text-brand-plum mb-1">เวลาคืนกล้อง</label>
+            <input type="text" id="edit-return-time" required placeholder="เช่น 18:00 น." class="w-full rounded-2xl border-2 border-brand-pink/60 px-3 py-2 text-brand-plum focus:outline-none focus:border-brand-plum" />
+          </div>
+        </div>
+        <div>
+          <label class="block font-cute font-semibold text-brand-plum mb-1">หมายเหตุแอดมิน</label>
+          <input type="text" id="edit-note" class="w-full rounded-2xl border-2 border-brand-pink/60 px-3 py-2 text-brand-plum focus:outline-none focus:border-brand-plum" />
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="closeEditScheduleModal()" class="flex-1 py-2.5 rounded-2xl border border-brand-pink text-brand-plum font-cute font-semibold">ยกเลิก</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-2xl bg-brand-plum text-white font-cute font-bold shadow-sm">บันทึกการแก้ไข</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ยืนยันการยกเลิกคิว (แทน confirm()) ==================== -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-brand-plum/45 backdrop-blur-sm">
+    <div class="bg-white w-full max-w-sm rounded-3xl border-2 border-brand-pink p-6 text-center shadow-xl space-y-4">
+      <div class="w-12 h-12 rounded-full bg-brand-coral text-brand-coralText mx-auto flex items-center justify-center text-xl">
+        🗑️
+      </div>
+      <div>
+        <h4 class="font-cute font-bold text-lg text-brand-plum">ยืนยันการยกเลิกคิวนี้ใช่ไหมคะ?</h4>
+        <p id="confirm-modal-desc" class="text-xs text-brand-plumLight mt-1">เมื่อยกเลิกแล้ว วันที่ดังกล่าวจะกลับเป็นสถานะว่างในปฏิทินทันที</p>
+      </div>
+      <div class="flex gap-2.5 pt-2">
+        <button onclick="closeConfirmModal()" class="flex-1 py-2.5 rounded-2xl border border-brand-pink text-brand-plum font-cute font-semibold text-xs hover:bg-brand-pinkSoft/50">
+          เก็บคิวไว้
+        </button>
+        <button id="confirm-modal-yes-btn" class="flex-1 py-2.5 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-cute font-semibold text-xs shadow-sm">
+          ยืนยันยกเลิกคิว
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== 1. ข้อมูลกล้องดิจิตอลและแพ็กเกจ (อ้างอิงจากรูปภาพเป๊ะๆ) ====================
+    const CAMERAS = [
+      {
+        id: 'a2200',
+        name: 'Canon PowerShot A2200',
+        shortName: 'Canon A2200 (สีดำ)',
+        colorName: 'สีดำคลาสสิก (Black)',
+        specs: '14.1 Mega Pixels • 4x Optical Zoom',
+        vibe: 'โทนภาพฟิล์มวินเทจ ละมุน ถ่ายคนเปิดแฟลชผิวสวยฉ่ำ',
+        bodyGradient: 'from-[#2D2D34] via-[#1C1C21] to-[#111115]',
+        accentColor: '#3B3B45',
+        badgeBg: 'bg-slate-800 text-white',
+        packages: [
+          { days: 1, price: 89, label: '1 DAY' },
+          { days: 3, price: 209, label: '3 DAY' },
+          { days: 5, price: 359, label: '5 DAY' }
+        ]
+      },
+      {
+        id: 'a2300',
+        name: 'Canon PowerShot A2300',
+        shortName: 'Canon A2300 (สีฟ้า)',
+        colorName: 'สีฟ้าเมทัลลิก (Metallic Blue)',
+        specs: '16.0 Mega Pixels • 5x Optical Zoom',
+        vibe: 'บอดี้สีฟ้าY2Kสุดคิวท์ โทนสีสดใส คมชัด ถ่ายคาเฟ่ปังมาก',
+        bodyGradient: 'from-[#1696D2] via-[#0E79B2] to-[#085A8C]',
+        accentColor: '#0E79B2',
+        badgeBg: 'bg-sky-600 text-white',
+        packages: [
+          { days: 1, price: 99, label: '1 DAY' },
+          { days: 3, price: 309, label: '3 DAY' },
+          { days: 5, price: 399, label: '5 DAY' }
+        ]
+      }
+    ];
+
+    const THAI_MONTHS = [
+      'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
+      'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
+    ];
+
+    const STORAGE_KEY = 'jiwliwcamera_bookings_v1';
+    const STORAGE_META_KEY = 'jiwliwcamera_admin_meta_v1';
+
+    // ==================== 2. สถานะของแอปพลิเคชัน (App State) ====================
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    let state = {
+      selectedCameraId: 'a2200',
+      selectedDays: 1,
+      viewYear: today.getFullYear(),
+      viewMonth: today.getMonth(),
+      selectedStartDate: null, // รูปแบบ 'YYYY-MM-DD'
+      bookings: [],
+      lastCreatedBooking: null,
+      pendingCancelId: null,
+      lastSyncedAt: null
+    };
+
+    // ==================== 3. ฟังก์ชันจัดการวันที่ (Date Helpers) ====================
+    function formatDateISO(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function parseDateISO(isoStr) {
+      const [y, m, d] = isoStr.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function addDaysISO(isoStr, daysToAdd) {
+      const d = parseDateISO(isoStr);
+      d.setDate(d.getDate() + daysToAdd);
+      return formatDateISO(d);
+    }
+
+    function formatThaiDate(isoStr) {
+      if (!isoStr) return '-';
+      const d = parseDateISO(isoStr);
+      const day = d.getDate();
+      const month = THAI_MONTHS[d.getMonth()];
+      const thaiYear = d.getFullYear() + 543;
+      return `${day} ${month} ${thaiYear}`;
+    }
+
+    function formatShortThaiDate(isoStr) {
+      if (!isoStr) return '-';
+      const d = parseDateISO(isoStr);
+      const day = d.getDate();
+      const monthShort = THAI_MONTHS[d.getMonth()].slice(0, 3) + '.';
+      const thaiYearShort = String(d.getFullYear() + 543).slice(-2);
+      return `${day} ${monthShort} ${thaiYearShort}`;
+    }
+
+    // สร้างรายการวันที่ทั้งหมดในช่วงเช่า (เช่น เช่า 1 วัน เริ่ม 10 ธ.ค. -> ใช้เครื่องวันที่ 10 ธ.ค. และคืนวันที่ 11 ธ.ค. หรือในวันเดียวกันขึ้นกับรอบ แต่เพื่อป้องกันคิวชนจะนับวันที่ครองเครื่องตั้งแต่วันเริ่มจนถึงครบจำนวนวันเช่า)
+    // อธิบาย: เช่า 1 วัน (24 ชม.) รับวันที่ D คืนวันที่ D+1 (ครองคิววันที่ D), เช่า 3 วัน ครองคิว D, D+1, D+2 และคืนวันที่ D+3
+    function getOccupiedDates(startDateISO, days) {
+      const dates = [];
+      for (let i = 0; i < days; i++) {
+        dates.push(addDaysISO(startDateISO, i));
+      }
+      return dates;
+    }
+
+    // ==================== 4. ระบบข้อมูลจำลอง & LocalStorage ====================
+    function initBookings() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try {
+          state.bookings = JSON.parse(saved);
+          return;
+        } catch (e) {
+          console.error('Error parsing bookings', e);
+        }
+      }
+
+      // สร้างคิวจองตัวอย่างในเดือนปัจจุบัน เพื่อให้ผู้ใช้เห็นตัวอย่างวันว่าง/วันไม่ว่างในปฏิทินทันที
+      const baseISO = formatDateISO(today);
+      const sampleBookings = [
+        {
+          id: 'JLW-1001',
+          cameraId: 'a2200',
+          days: 3,
+          price: 209,
+          startDate: addDaysISO(baseISO, 2),
+          returnDate: addDaysISO(baseISO, 5),
+          pickupTime: '11:00 น.',
+          returnTime: '17:00 น.',
+          customerName: 'น้องพลอยใส',
+          social: 'IG: @ploysai.diary',
+          phone: '081-234-5678',
+          delivery: 'นัดรับหน้าร้าน / จุดนัดพบ (ฟรี)',
+          note: 'ไปทริปเขาใหญ่ค่ะ',
+          status: 'ยืนยันคิวแล้ว',
+          createdAt: new Date().toISOString()
+        },
+        {
+          id: 'JLW-1002',
+          cameraId: 'a2300',
+          days: 1,
+          price: 99,
+          startDate: addDaysISO(baseISO, 4),
+          returnDate: addDaysISO(baseISO, 5),
+          pickupTime: '10:00 น.',
+          returnTime: '19:00 น.',
+          customerName: 'คุณมินตรา',
+          social: 'Line: mintra_kk',
+          phone: '089-987-6543',
+          delivery: 'ส่งแมสเซนเจอร์ (Grab / Lalamove)',
+          note: 'ถ่ายงานรับปริญญาเพื่อน',
+          status: 'ยืนยันคิวแล้ว',
+          createdAt: new Date().toISOString()
+        },
+        {
+          id: 'JLW-1003',
+          cameraId: 'a2200',
+          days: 5,
+          price: 359,
+          startDate: addDaysISO(baseISO, 9),
+          returnDate: addDaysISO(baseISO, 14),
+          pickupTime: '13:00 น.',
+          returnTime: '18:00 น.',
+          customerName: 'คุณใบเฟิร์น',
+          social: 'IG: @baifern.snap',
+          phone: '092-555-8899',
+          delivery: 'จัดส่งพัสดุ EMS / Flash',
+          note: '',
+          status: 'ยืนยันคิวแล้ว',
+          createdAt: new Date().toISOString()
+        }
+      ];
+
+      state.bookings = sampleBookings;
+      saveBookings();
+    }
+
+    function saveBookings() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.bookings));
+        const nowTime = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        state.lastSyncedAt = `${nowTime} น.`;
+        localStorage.setItem(STORAGE_META_KEY, JSON.stringify({ lastSyncedAt: state.lastSyncedAt }));
+        updateStorageIndicator();
+        updateQueueBadge();
+      } catch (err) {
+        console.error('Error saving to localStorage', err);
+        document.getElementById('storage-status-text').textContent = 'พื้นที่เก็บข้อมูลเต็มหรือถูกบล็อกในเบราว์เซอร์';
+        showToast('ไม่สามารถบันทึกลงเครื่องได้ กรุณาตรวจสอบพื้นที่เบราว์เซอร์หรือสำรองไฟล์ JSON ไว้ค่ะ', 'error');
+      }
+    }
+
+    function loadStorageMeta() {
+      try {
+        const metaRaw = localStorage.getItem(STORAGE_META_KEY);
+        if (metaRaw) {
+          const meta = JSON.parse(metaRaw);
+          state.lastSyncedAt = meta.lastSyncedAt || '-';
+        }
+      } catch (e) {
+        state.lastSyncedAt = '-';
+      }
+      updateStorageIndicator();
+    }
+
+    function updateStorageIndicator() {
+      const totalEl = document.getElementById('storage-total-count');
+      const syncEl = document.getElementById('storage-last-sync');
+      const statusEl = document.getElementById('storage-status-text');
+      if (totalEl) totalEl.textContent = state.bookings.length;
+      if (syncEl) syncEl.textContent = state.lastSyncedAt || '-';
+      if (statusEl) {
+        statusEl.textContent = `พร้อมใช้งาน • บันทึกในเครื่องแอดมินแล้ว (${state.bookings.length} รายการ)`;
+      }
+    }
+
+    // คืนค่า Set ของวันที่ไม่ว่างสำหรับกล้องรุ่นที่ระบุ (ไม่นับคิวที่ถูกยกเลิก)
+    function getBookedDateSetForCamera(cameraId) {
+      const bookedSet = new Set();
+      state.bookings.forEach(b => {
+        if (b.cameraId === cameraId && b.status !== 'ยกเลิกคิว') {
+          const occupied = getOccupiedDates(b.startDate, b.days);
+          occupied.forEach(d => bookedSet.add(d));
+        }
+      });
+      return bookedSet;
+    }
+
+    // ตรวจสอบว่าช่วงวันเช่าที่เลือกมีคิวชนกับรายการจองเดิมหรือไม่
+    function hasDateConflict(cameraId, startDateISO, days) {
+      const bookedSet = getBookedDateSetForCamera(cameraId);
+      const requestedDates = getOccupiedDates(startDateISO, days);
+      for (const d of requestedDates) {
+        if (bookedSet.has(d)) {
+          return d; // คืนค่าวันที่ชน
+        }
+      }
+      return null;
+    }
+
+    // ==================== 5. ระบบแจ้งเตือน Toast (แทน alert) ====================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      
+      let styles = 'bg-white border-brand-pink text-brand-plum';
+      let icon = '✨';
+      if (type === 'error') {
+        styles = 'bg-rose-50 border-rose-300 text-rose-800';
+        icon = '⚠️';
+      } else if (type === 'success') {
+        styles = 'bg-emerald-50 border-emerald-300 text-emerald-800';
+        icon = '💖';
+      }
+
+      toast.className = `pointer-events-auto flex items-start gap-2.5 px-4 py-3 rounded-2xl border-2 shadow-lg text-xs font-cute font-medium transition-all duration-300 transform translate-y-0 ${styles}`;
+      toast.innerHTML = `<span class="text-base leading-none">${icon}</span><div class="flex-1 leading-relaxed">${message}</div>`;
+      
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(-10px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3600);
+    }
+
+    // ==================== 6. การแสดงผลการ์ดกล้องดิจิตอล (Camera Catalog) ====================
+    function renderCameraCatalog() {
+      const container = document.getElementById('camera-catalog-grid');
+      container.innerHTML = CAMERAS.map(cam => {
+        const isSelected = cam.id === state.selectedCameraId;
+        
+        // วาดตัวกล้องดิจิตอลสไตล์ Canon PowerShot ด้วย SVG/CSS สุดน่ารักสมจริง
+        const cameraIllustration = `
+          <div class="relative w-44 h-28 mx-auto my-2 flex items-center justify-center select-none">
+            <!-- ประกายวิ้งรอบกล้อง -->
+            <span class="absolute -top-2 -left-3 text-brand-pinkDeep text-lg">✦</span>
+            <span class="absolute bottom-0 -right-3 text-brand-pinkDeep text-sm">✧</span>
+            <span class="absolute top-1 -right-2 w-2.5 h-2.5 rounded-full border-2 border-brand-pink"></span>
+            
+            <!-- บอดี้กล้อง -->
+            <div class="w-40 h-24 rounded-2xl bg-gradient-to-br ${cam.bodyGradient} shadow-xl relative border border-white/20 flex items-center justify-between px-3.5">
+              <!-- ปุ่มชัตเตอร์ด้านบน -->
+              <div class="absolute -top-1.5 left-6 w-6 h-1.5 rounded-t-md bg-zinc-300 border-b border-zinc-500"></div>
+              <div class="absolute -top-1 left-14 w-3 h-1 rounded-t-sm bg-zinc-400"></div>
+              
+              <!-- แฟลช -->
+              <div class="absolute top-2.5 right-3 w-7 h-3 rounded-sm bg-gradient-to-r from-slate-100 via-white to-slate-200 border border-slate-400 shadow-inner"></div>
+              
+              <!-- โลโก้ Canon -->
+              <div class="text-white font-serif font-bold tracking-tight text-sm drop-shadow">
+                Canon
+                <div class="text-[7px] font-sans font-normal opacity-75 mt-3">${cam.id === 'a2200' ? '14.1 MP' : '16.0 MP'}</div>
+              </div>
+
+              <!-- เลนส์กล้อง -->
+              <div class="w-16 h-16 rounded-full bg-gradient-to-tr from-zinc-400 via-zinc-100 to-zinc-300 p-1 shadow-lg flex items-center justify-center mr-1 mt-2">
+                <div class="w-full h-full rounded-full bg-zinc-900 border-2 border-zinc-700 flex items-center justify-center relative">
+                  <div class="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-950 via-slate-900 to-emerald-950 border border-zinc-600 flex items-center justify-center">
+                    <div class="w-3 h-3 rounded-full bg-sky-300/30 blur-[0.5px] -translate-x-0.5 -translate-y-0.5"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+
+        return `
+          <div onclick="selectCamera('${cam.id}')" class="poster-card p-5 cursor-pointer relative overflow-hidden transition-all ${isSelected ? 'ring-4 ring-brand-pinkDeep/60 bg-white' : 'opacity-95 hover:opacity-100'}">
+            
+            <!-- ป้ายสถานะกำลังเลือก -->
+            <div class="flex items-center justify-between mb-1">
+              <span class="font-brand font-bold text-[11px] tracking-[0.2em] text-brand-plumLight uppercase">JIWLIWCAMERA</span>
+              ${isSelected 
+                ? `<span class="bg-brand-plum text-white text-xs font-cute font-semibold px-3 py-0.5 rounded-full shadow-sm">✓ กำลังเลือกรุ่นนี้</span>`
+                : `<span class="bg-brand-pinkSoft text-brand-plum text-xs font-cute px-3 py-0.5 rounded-full">คลิกเพื่อเลือกรุ่น</span>`
+              }
+            </div>
+
+            <!-- ภาพจำลองกล้อง -->
+            ${cameraIllustration}
+
+            <!-- ชื่อรุ่นและสเปก -->
+            <div class="text-center mt-1">
+              <h3 class="font-cute font-bold text-lg text-brand-plum lowercase">${cam.name.toLowerCase()}</h3>
+              <p class="text-xs text-brand-plumLight font-medium">${cam.colorName} • ${cam.specs}</p>
+              <p class="text-[11px] text-brand-plum/75 mt-1 bg-brand-pinkSoft/50 inline-block px-3 py-0.5 rounded-full">${cam.vibe}</p>
+            </div>
+
+            <!-- ตารางราคาแพ็กเกจ 1, 3, 5 วัน (คลิกเลือกแพ็กเกจได้ทันที) -->
+            <div class="mt-4 grid grid-cols-3 gap-2">
+              ${cam.packages.map(pkg => {
+                const isPkgActive = isSelected && state.selectedDays === pkg.days;
+                return `
+                  <button type="button" 
+                    onclick="event.stopPropagation(); selectCameraAndPackage('${cam.id}', ${pkg.days})"
+                    class="py-2.5 px-2 rounded-2xl border-2 text-center transition-all ${
+                      isPkgActive 
+                        ? 'bg-brand-plum border-brand-plum text-white shadow-md scale-[1.03]' 
+                        : 'bg-brand-cream border-brand-pink/60 text-brand-plum hover:bg-brand-pinkSoft/70'
+                    }">
+                    <div class="font-brand font-bold text-xs tracking-wider opacity-90">${pkg.label}</div>
+                    <div class="font-cute font-bold text-base mt-0.5">${pkg.price} <span class="text-[11px] font-normal">บาท</span></div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function selectCamera(cameraId) {
+      if (state.selectedCameraId === cameraId) return;
+      state.selectedCameraId = cameraId;
+
+      // ตรวจสอบว่าวันที่ที่เลือกไว้เดิม ชนกับคิวของกล้องรุ่นใหม่หรือไม่
+      if (state.selectedStartDate) {
+        const conflict = hasDateConflict(cameraId, state.selectedStartDate, state.selectedDays);
+        if (conflict) {
+          showToast(`วันที่ ${formatShortThaiDate(conflict)} ของรุ่นนี้ไม่ว่าง ระบบได้รีเซ็ตวันที่เลือกให้ใหม่นะคะ`, 'error');
+          state.selectedStartDate = null;
+        }
+      }
+
+      refreshBookingUI();
+    }
+
+    function selectCameraAndPackage(cameraId, days) {
+      state.selectedCameraId = cameraId;
+      state.selectedDays = days;
+
+      // ตรวจสอบว่าจำนวนวันที่เปลี่ยนใหม่ ชนกับคิวถัดไปในปฏิทินหรือไม่
+      if (state.selectedStartDate) {
+        const conflict = hasDateConflict(cameraId, state.selectedStartDate, days);
+        if (conflict) {
+          showToast(`ช่วงเช่า ${days} วัน ชนกับคิวที่ไม่ว่างในวันที่ ${formatShortThaiDate(conflict)} กรุณาเลือกวันเริ่มเช่าใหม่ค่ะ`, 'error');
+          state.selectedStartDate = null;
+        }
+      }
+
+      refreshBookingUI();
+    }
+
+    // ==================== 7. ปฏิทินเช็คคิวว่างรายเดือน (Interactive Calendar) ====================
+    function changeMonth(delta) {
+      state.viewMonth += delta;
+      if (state.viewMonth > 11) {
+        state.viewMonth = 0;
+        state.viewYear += 1;
+      } else if (state.viewMonth < 0) {
+        state.viewMonth = 11;
+        state.viewYear -= 1;
+      }
+      renderCalendar();
+    }
+
+    function renderCalendar() {
+      const monthLabel = document.getElementById('calendar-month-label');
+      const grid = document.getElementById('calendar-days-grid');
+      const cam = CAMERAS.find(c => c.id === state.selectedCameraId);
+
+      document.getElementById('cal-selected-cam-name').textContent = `${cam.name} (${cam.colorName.split(' ')[0]})`;
+      monthLabel.textContent = `${THAI_MONTHS[state.viewMonth]} ${state.viewYear + 543}`;
+
+      const firstDayOfMonth = new Date(state.viewYear, state.viewMonth, 1).getDay(); // 0 = อาทิตย์
+      const daysInMonth = new Date(state.viewYear, state.viewMonth + 1, 0).getDate();
+      const todayISO = formatDateISO(today);
+
+      const bookedSet = getBookedDateSetForCamera(state.selectedCameraId);
+      const selectedRangeSet = new Set(
+        state.selectedStartDate ? getOccupiedDates(state.selectedStartDate, state.selectedDays) : []
+      );
+      const returnDateISO = state.selectedStartDate ? addDaysISO(state.selectedStartDate, state.selectedDays) : null;
+
+      let cellsHTML = '';
+
+      // ช่องว่างก่อนวันที่ 1 ของเดือน
+      for (let i = 0; i < firstDayOfMonth; i++) {
+        cellsHTML += `<div class="h-12 sm:h-14 rounded-2xl bg-brand-pinkSoft/20"></div>`;
+      }
+
+      // วนสร้างช่องวันที่ 1 ถึงสิ้นเดือน
+      for (let day = 1; day <= daysInMonth; day++) {
+        const currentObj = new Date(state.viewYear, state.viewMonth, day);
+        const currentISO = formatDateISO(currentObj);
+
+        const isPast = currentISO < todayISO;
+        const isBooked = bookedSet.has(currentISO);
+        const isInSelectedRange = selectedRangeSet.has(currentISO);
+        const isStartDay = currentISO === state.selectedStartDate;
+        const isReturnDay = currentISO === returnDateISO;
+
+        let cellClass = '';
+        let statusTag = '';
+        let disabledAttr = '';
+
+        if (isPast) {
+          cellClass = 'bg-slate-100/80 text-slate-400 border border-slate-200/70 cursor-not-allowed';
+          statusTag = '<span class="text-[9px] opacity-70">ผ่านแล้ว</span>';
+          disabledAttr = 'disabled';
+        } else if (isBooked) {
+          cellClass = 'bg-brand-coral/80 text-brand-coralText border border-brand-coralText/30 cursor-not-allowed';
+          statusTag = '<span class="text-[9px] font-semibold">ไม่ว่าง</span>';
+          disabledAttr = 'disabled';
+        } else if (isInSelectedRange) {
+          cellClass = 'bg-brand-plum text-white border-2 border-brand-plum shadow-md font-bold cursor-pointer';
+          statusTag = `<span class="text-[9px] bg-white/20 px-1 rounded">${isStartDay ? 'รับกล้อง' : 'เช่า'}</span>`;
+        } else {
+          cellClass = 'bg-brand-mint/75 hover:bg-brand-mint text-brand-mintText border border-brand-mintText/25 cursor-pointer';
+          statusTag = isReturnDay 
+            ? '<span class="text-[9px] font-bold text-brand-plum underline">วันคืน</span>' 
+            : '<span class="text-[9px] font-medium">ว่าง</span>';
+        }
+
+        const todayRing = currentISO === todayISO ? 'ring-2 ring-brand-pinkDeep' : '';
+
+        cellsHTML += `
+          <button type="button" ${disabledAttr}
+            onclick="handleDateClick('${currentISO}')"
+            class="cal-day h-12 sm:h-14 rounded-2xl flex flex-col items-center justify-center p-1 relative ${cellClass} ${todayRing}">
+            <span class="font-brand font-bold text-sm leading-none ${isBooked ? 'line-through opacity-80' : ''}">${day}</span>
+            <div class="mt-1 leading-none">${statusTag}</div>
+          </button>
+        `;
+      }
+
+      grid.innerHTML = cellsHTML;
+    }
+
+    function handleDateClick(dateISO) {
+      const conflictDate = hasDateConflict(state.selectedCameraId, dateISO, state.selectedDays);
+      if (conflictDate) {
+        showToast(
+          `ไม่สามารถเลือกเริ่มเช่าวันที่ ${formatShortThaiDate(dateISO)} สำหรับแพ็กเกจ ${state.selectedDays} วันได้ เนื่องจากวันที่ ${formatShortThaiDate(conflictDate)} มีคิวจองแล้วค่ะ`,
+          'error'
+        );
+        return;
+      }
+
+      state.selectedStartDate = dateISO;
+      refreshBookingUI();
+    }
+
+    function clearSelectedDate() {
+      state.selectedStartDate = null;
+      refreshBookingUI();
+    }
+
+    // ==================== 8. อัปเดตสรุปข้อมูลการจอง (Summary) ====================
+    function updateSummary() {
+      const cam = CAMERAS.find(c => c.id === state.selectedCameraId);
+      const pkg = cam.packages.find(p => p.days === state.selectedDays);
+      const pickupTime = document.getElementById('pickup-time').value;
+      const returnTime = document.getElementById('return-time').value;
+
+      document.getElementById('pkg-days-text').textContent = `${pkg.days} วัน`;
+      document.getElementById('sum-camera').textContent = cam.name;
+      document.getElementById('sum-package').textContent = `${pkg.days} วัน (${pkg.price} บาท)`;
+      document.getElementById('sum-total-price').textContent = pkg.price;
+
+      const dateRangeDisplay = document.getElementById('selected-date-range-display');
+      const clearBtn = document.getElementById('btn-clear-date');
+
+      if (state.selectedStartDate) {
+        const returnISO = addDaysISO(state.selectedStartDate, pkg.days);
+        const startThai = formatThaiDate(state.selectedStartDate);
+        const returnThai = formatThaiDate(returnISO);
+
+        dateRangeDisplay.innerHTML = `รับ: <span class="underline decoration-brand-pinkDeep decoration-2">${startThai}</span> → คืน: <span class="underline decoration-brand-pinkDeep decoration-2">${returnThai}</span>`;
+        clearBtn.classList.remove('hidden');
+
+        document.getElementById('sum-pickup').textContent = `${formatShortThaiDate(state.selectedStartDate)} เวลา ${pickupTime}`;
+        document.getElementById('sum-return').textContent = `${formatShortThaiDate(returnISO)} เวลา ${returnTime}`;
+      } else {
+        dateRangeDisplay.textContent = 'กรุณาจิ้มเลือกวันรับกล้องในปฏิทินด้านบน ✨';
+        clearBtn.classList.add('hidden');
+
+        document.getElementById('sum-pickup').textContent = 'ยังไม่ระบุวันที่';
+        document.getElementById('sum-return').textContent = '-';
+      }
+    }
+
+    function refreshBookingUI() {
+      renderCameraCatalog();
+      renderCalendar();
+      updateSummary();
+    }
+
+    // ==================== 9. บันทึกการจอง & แสดงใบสรุปการจอง (Booking Slip) ====================
+    function handleBookingSubmit(event) {
+      event.preventDefault();
+
+      if (!state.selectedStartDate) {
+        showToast('กรุณาจิ้มเลือก "วันที่เริ่มต้นเช่า" ในปฏิทินก่อนกดยืนยันนะคะ 📅', 'error');
+        document.getElementById('calendar-days-grid').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
+
+      // ตรวจสอบคิวชนอีกครั้งเพื่อความชัวร์
+      const conflictDate = hasDateConflict(state.selectedCameraId, state.selectedStartDate, state.selectedDays);
+      if (conflictDate) {
+        showToast(`ขออภัยค่ะ วันที่ ${formatShortThaiDate(conflictDate)} เพิ่งถูกจองไป กรุณาเลือกวันใหม่`, 'error');
+        state.selectedStartDate = null;
+        refreshBookingUI();
+        return;
+      }
+
+      const cam = CAMERAS.find(c => c.id === state.selectedCameraId);
+      const pkg = cam.packages.find(p => p.days === state.selectedDays);
+
+      const custName = document.getElementById('cust-name').value.trim();
+      const custSocial = document.getElementById('cust-social').value.trim();
+      const custPhone = document.getElementById('cust-phone').value.trim();
+      const custDelivery = document.getElementById('cust-delivery').value;
+      const custNote = document.getElementById('cust-note').value.trim();
+      const pickupTime = document.getElementById('pickup-time').value;
+      const returnTime = document.getElementById('return-time').value;
+
+      const returnDateISO = addDaysISO(state.selectedStartDate, pkg.days);
+      const bookingCode = 'JLW-' + Math.floor(1000 + Math.random() * 9000);
+
+      const newBooking = {
+        id: bookingCode,
+        cameraId: cam.id,
+        days: pkg.days,
+        price: pkg.price,
+        startDate: state.selectedStartDate,
+        returnDate: returnDateISO,
+        pickupTime,
+        returnTime,
+        customerName: custName,
+        social: custSocial,
+        phone: custPhone,
+        delivery: custDelivery,
+        note: custNote,
+        status: 'ยืนยันคิวแล้ว',
+        createdAt: new Date().toISOString()
+      };
+
+      state.bookings.unshift(newBooking);
+      state.lastCreatedBooking = newBooking;
+      saveBookings();
+
+      // รีเซ็ตวันที่เลือกและฟอร์มบางส่วน
+      state.selectedStartDate = null;
+      document.getElementById('booking-form').reset();
+      refreshBookingUI();
+      renderQueueList();
+
+      showToast('บันทึกคิวสำเร็จ! กรุณาแคปหน้าจอใบยืนยันส่งให้ทางร้านนะคะ 💖', 'success');
+      openSlipModal(newBooking);
+    }
+
+    function openSlipModal(booking) {
+      const cam = CAMERAS.find(c => c.id === booking.cameraId);
+      const slipContent = document.getElementById('slip-content');
+
+      slipContent.innerHTML = `
+        <div class="flex items-center justify-between bg-brand-pinkSoft/60 px-3.5 py-2 rounded-2xl border border-brand-pink">
+          <span class="text-xs text-brand-plumLight font-cute">รหัสการจอง (Booking ID)</span>
+          <span class="font-brand font-bold text-sm text-brand-plum">#${booking.id}</span>
+        </div>
+
+        <div class="space-y-2 pt-1 text-xs sm:text-sm">
+          <div class="flex justify-between gap-2">
+            <span class="text-brand-plumLight">รุ่นกล้อง:</span>
+            <span class="font-bold text-brand-plum text-right">${cam.name}</span>
+          </div>
+          <div class="flex justify-between gap-2">
+            <span class="text-brand-plumLight">แพ็กเกจเช่า:</span>
+            <span class="font-semibold text-brand-plum">${booking.days} วัน</span>
+          </div>
+          <div class="flex justify-between gap-2">
+            <span class="text-brand-plumLight">วัน-เวลารับกล้อง:</span>
+            <span class="font-semibold text-brand-plum text-right">${formatThaiDate(booking.startDate)} (${booking.pickupTime})</span>
+          </div>
+          <div class="flex justify-between gap-2">
+            <span class="text-brand-plumLight">วัน-เวลาคืนกล้อง:</span>
+            <span class="font-semibold text-brand-plum text-right">${formatThaiDate(booking.returnDate)} (${booking.returnTime})</span>
+          </div>
+          <hr class="border-dashed border-brand-pink my-2" />
+          <div class="flex justify-between gap-2">
+            <span class="text-brand-plumLight">ชื่อผู้จอง:</span>
+            <span class="font-semibold text-brand-plum">${escapeHTML(booking.customerName)}</span>
+          </div>
+          <div class="flex justify-between gap-2">
+            <span class="text-brand-plumLight">IG / Line:</span>
+            <span class="font-semibold text-brand-plum">${escapeHTML(booking.social)}</span>
+          </div>
+          <div class="flex justify-between gap-2">
+            <span class="text-brand-plumLight">เบอร์โทร:</span>
+            <span class="font-semibold text-brand-plum">${escapeHTML(booking.phone)}</span>
+          </div>
+          <div class="flex justify-between gap-2">
+            <span class="text-brand-plumLight">วิธีรับ-ส่ง:</span>
+            <span class="font-semibold text-brand-plum text-right">${escapeHTML(booking.delivery)}</span>
+          </div>
+          ${booking.note ? `
+            <div class="flex justify-between gap-2">
+              <span class="text-brand-plumLight">หมายเหตุ:</span>
+              <span class="text-brand-plum text-right">${escapeHTML(booking.note)}</span>
+            </div>
+          ` : ''}
+        </div>
+
+        <div class="mt-3 p-3.5 rounded-2xl bg-brand-plum text-white flex items-center justify-between">
+          <span class="font-cute font-semibold text-sm">ยอดชำระค่าเช่า</span>
+          <span class="font-cute font-bold text-xl">${booking.price} บาท</span>
+        </div>
+
+        <p class="text-center text-[11px] text-brand-plumLight font-cute pt-1">
+          📸 แคปหน้าจอสลิปนี้ส่งทาง DM / Line ร้าน JIWLIWCAMERA ได้เลยค่า ✨
+        </p>
+      `;
+
+      state.lastCreatedBooking = booking;
+      const modal = document.getElementById('slip-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeSlipModal() {
+      const modal = document.getElementById('slip-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function copySlipText() {
+      const b = state.lastCreatedBooking;
+      if (!b) return;
+      const cam = CAMERAS.find(c => c.id === b.cameraId);
+      const text = [
+        `✨ จองคิวเช่ากล้อง JIWLIWCAMERA ✨`,
+        `รหัสคิว: #${b.id}`,
+        `รุ่นกล้อง: ${cam.name}`,
+        `แพ็กเกจ: ${b.days} วัน (${b.price} บาท)`,
+        `รับกล้อง: ${formatThaiDate(b.startDate)} เวลา ${b.pickupTime}`,
+        `คืนกล้อง: ${formatThaiDate(b.returnDate)} เวลา ${b.returnTime}`,
+        `ชื่อผู้จอง: ${b.customerName}`,
+        `ช่องทางติดต่อ: ${b.social} / โทร ${b.phone}`,
+        `การรับ-ส่ง: ${b.delivery}`,
+        b.note ? `หมายเหตุ: ${b.note}` : ''
+      ].filter(Boolean).join('\n');
+
+      // ใช้ textarea + document.execCommand('copy') เพื่อความเสถียรในทุกสภาพแวดล้อม
+      const tempArea = document.createElement('textarea');
+      tempArea.value = text;
+      document.body.appendChild(tempArea);
+      tempArea.select();
+      try {
+        document.execCommand('copy');
+        showToast('คัดลอกรายละเอียดการจองเรียบร้อย พร้อมวางส่งให้ร้านได้เลยค่ะ 📋', 'success');
+      } catch (err) {
+        showToast('ไม่สามารถคัดลอกอัตโนมัติได้ กรุณาแคปหน้าจอแทนนะคะ', 'error');
+      }
+      document.body.removeChild(tempArea);
+    }
+
+    // ==================== 10. ระบบจัดการตารางคิวจองทั้งหมด (Queue List & Admin) ====================
+    function switchTab(tabName) {
+      const bookingView = document.getElementById('view-booking');
+      const queueView = document.getElementById('view-queue');
+      const adminView = document.getElementById('view-admin');
+      const btnBooking = document.getElementById('tab-btn-booking');
+      const btnQueue = document.getElementById('tab-btn-queue');
+      const btnAdmin = document.getElementById('tab-btn-admin');
+
+      const inactiveClass = 'flex-1 sm:flex-initial px-4 py-2 rounded-full font-cute font-semibold text-sm transition-all text-brand-plum hover:bg-white/60 flex items-center justify-center gap-1.5';
+      const activeClass = 'flex-1 sm:flex-initial px-4 py-2 rounded-full font-cute font-semibold text-sm transition-all bg-brand-plum text-white shadow-sm flex items-center justify-center gap-1.5';
+
+      bookingView.classList.add('hidden');
+      queueView.classList.add('hidden');
+      adminView.classList.add('hidden');
+
+      btnBooking.className = inactiveClass;
+      btnQueue.className = inactiveClass;
+      btnAdmin.className = inactiveClass;
+
+      if (tabName === 'booking') {
+        bookingView.classList.remove('hidden');
+        btnBooking.className = activeClass;
+        refreshBookingUI();
+      } else if (tabName === 'queue') {
+        queueView.classList.remove('hidden');
+        btnQueue.className = activeClass;
+        renderQueueList();
+      } else if (tabName === 'admin') {
+        adminView.classList.remove('hidden');
+        btnAdmin.className = activeClass;
+        renderAdminHistory();
+      }
+    }
+
+    function updateQueueBadge() {
+      const activeCount = state.bookings.filter(b => b.status !== 'ยกเลิกคิว').length;
+      document.getElementById('queue-badge').textContent = activeCount;
+    }
+
+    function renderQueueList() {
+      const camFilter = document.getElementById('filter-camera').value;
+      const statusFilter = document.getElementById('filter-status').value;
+
+      // คำนวณสถิติรวม
+      const totalActive = state.bookings.filter(b => b.status !== 'ยกเลิกคิว');
+      const a2200Count = totalActive.filter(b => b.cameraId === 'a2200').length;
+      const a2300Count = totalActive.filter(b => b.cameraId === 'a2300').length;
+      const totalRevenue = totalActive.reduce((sum, b) => sum + Number(b.price), 0);
+
+      document.getElementById('queue-stats-bar').innerHTML = `
+        <div class="bg-brand-pinkSoft/60 border border-brand-pink rounded-2xl p-3 text-center">
+          <div class="text-[11px] text-brand-plumLight font-cute">คิวจองที่ใช้งานอยู่</div>
+          <div class="font-cute font-bold text-lg text-brand-plum">${totalActive.length} คิว</div>
+        </div>
+        <div class="bg-white border border-brand-pink/60 rounded-2xl p-3 text-center">
+          <div class="text-[11px] text-brand-plumLight font-cute">Canon A2200 (ดำ)</div>
+          <div class="font-cute font-bold text-lg text-brand-plum">${a2200Count} คิว</div>
+        </div>
+        <div class="bg-white border border-brand-pink/60 rounded-2xl p-3 text-center">
+          <div class="text-[11px] text-brand-plumLight font-cute">Canon A2300 (ฟ้า)</div>
+          <div class="font-cute font-bold text-lg text-sky-700">${a2300Count} คิว</div>
+        </div>
+        <div class="bg-brand-mint/60 border border-brand-mintText/30 rounded-2xl p-3 text-center">
+          <div class="text-[11px] text-brand-mintText font-cute">ยอดรวมค่าเช่า</div>
+          <div class="font-cute font-bold text-lg text-brand-mintText">${totalRevenue.toLocaleString()} ฿</div>
+        </div>
+      `;
+
+      const filtered = state.bookings.filter(b => {
+        const matchCam = camFilter === 'all' || b.cameraId === camFilter;
+        const matchStatus = statusFilter === 'all' || b.status === statusFilter;
+        return matchCam && matchStatus;
+      });
+
+      const container = document.getElementById('queue-list-container');
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-12 bg-brand-cream rounded-3xl border-2 border-dashed border-brand-pink/60">
+            <div class="text-3xl mb-2">🌷</div>
+            <p class="font-cute font-semibold text-brand-plum">ยังไม่มีรายการคิวจองในหมวดหมู่นี้</p>
+            <p class="text-xs text-brand-plumLight mt-1">สามารถกดกลับไปที่หน้า "จองคิวเช่ากล้อง" เพื่อเพิ่มรายการจองใหม่ได้เลยค่ะ</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map(b => {
+        const cam = CAMERAS.find(c => c.id === b.cameraId);
+        const isCancelled = b.status === 'ยกเลิกคิว';
+
+        let statusBadgeClass = 'bg-brand-mint text-brand-mintText border-brand-mintText/30';
+        if (b.status === 'รับกล้องแล้ว') statusBadgeClass = 'bg-amber-100 text-amber-800 border-amber-300';
+        if (b.status === 'คืนกล้องเรียบร้อย') statusBadgeClass = 'bg-purple-100 text-purple-800 border-purple-300';
+        if (isCancelled) statusBadgeClass = 'bg-brand-coral text-brand-coralText border-brand-coralText/30';
+
+        return `
+          <div class="rounded-2xl border-2 ${isCancelled ? 'border-slate-200 bg-slate-50/80 opacity-75' : 'border-brand-pink/60 bg-white'} p-4 transition hover:shadow-md">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              
+              <!-- ข้อมูลหลักของคิว -->
+              <div class="space-y-1.5">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-brand font-bold text-xs bg-brand-plum text-white px-2.5 py-0.5 rounded-full">#${b.id}</span>
+                  <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full ${cam.badgeBg}">${cam.shortName}</span>
+                  <span class="text-xs font-cute font-semibold px-2.5 py-0.5 rounded-full border ${statusBadgeClass}">${b.status}</span>
+                  <span class="font-cute font-bold text-xs text-brand-plum bg-brand-pinkSoft px-2.5 py-0.5 rounded-full">${b.days} วัน • ${b.price} บาท</span>
+                </div>
+
+                <div class="font-cute font-bold text-sm md:text-base text-brand-plum pt-0.5">
+                  📅 รับ: ${formatThaiDate(b.startDate)} (${b.pickupTime}) 
+                  <span class="mx-1 text-brand-pinkDeep">➔</span> 
+                  คืน: ${formatThaiDate(b.returnDate)} (${b.returnTime})
+                </div>
+
+                <div class="text-xs text-brand-plumLight flex flex-wrap gap-x-4 gap-y-1">
+                  <span>👤 <strong>ผู้จอง:</strong> ${escapeHTML(b.customerName)} (${escapeHTML(b.social)})</span>
+                  <span>📞 <strong>โทร:</strong> ${escapeHTML(b.phone)}</span>
+                  <span>🚚 <strong>รับ-ส่ง:</strong> ${escapeHTML(b.delivery)}</span>
+                  ${b.note ? `<span>📝 <strong>โน้ต:</strong> ${escapeHTML(b.note)}</span>` : ''}
+                </div>
+              </div>
+
+              <!-- ปุ่มจัดการคิว (ดูสลิป / เปลี่ยนสถานะ / ยกเลิกคิว) -->
+              <div class="flex flex-wrap items-center gap-2 pt-2 lg:pt-0 border-t lg:border-t-0 border-dashed border-brand-pink/50">
+                <button type="button" onclick='openSlipModalById("${b.id}")' class="px-3 py-1.5 rounded-xl bg-brand-pinkSoft hover:bg-brand-pink/50 text-brand-plum font-cute font-semibold text-xs border border-brand-pink transition">
+                  🧾 ดูสลิป
+                </button>
+
+                <select onchange="updateBookingStatus('${b.id}', this.value)" class="px-3 py-1.5 rounded-xl border border-brand-pink bg-brand-cream text-brand-plum font-cute font-semibold text-xs focus:outline-none">
+                  <option value="ยืนยันคิวแล้ว" ${b.status === 'ยืนยันคิวแล้ว' ? 'selected' : ''}>ยืนยันคิวแล้ว</option>
+                  <option value="รับกล้องแล้ว" ${b.status === 'รับกล้องแล้ว' ? 'selected' : ''}>รับกล้องแล้ว</option>
+                  <option value="คืนกล้องเรียบร้อย" ${b.status === 'คืนกล้องเรียบร้อย' ? 'selected' : ''}>คืนกล้องเรียบร้อย</option>
+                  <option value="ยกเลิกคิว" ${b.status === 'ยกเลิกคิว' ? 'selected' : ''}>ยกเลิกคิว</option>
+                </select>
+
+                ${!isCancelled ? `
+                  <button type="button" onclick="promptCancelBooking('${b.id}')" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-cute font-semibold text-xs border border-rose-200 transition">
+                    ยกเลิก
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openSlipModalById(bookingId) {
+      const booking = state.bookings.find(b => b.id === bookingId);
+      if (booking) openSlipModal(booking);
+    }
+
+    function updateBookingStatus(bookingId, newStatus) {
+      const idx = state.bookings.findIndex(b => b.id === bookingId);
+      if (idx === -1) return;
+
+      // หากเปลี่ยนจาก "ยกเลิกคิว" กลับมาเป็นสถานะใช้งาน ต้องเช็กก่อนว่าวันที่เดิมยังว่างอยู่หรือไม่
+      const target = state.bookings[idx];
+      if (target.status === 'ยกเลิกคิว' && newStatus !== 'ยกเลิกคิว') {
+        const conflict = hasDateConflict(target.cameraId, target.startDate, target.days);
+        if (conflict) {
+          showToast(`ไม่สามารถกู้คืนคิวนี้ได้ เนื่องจากวันที่ ${formatShortThaiDate(conflict)} มีคิวอื่นจองทับไปแล้วค่ะ`, 'error');
+          renderQueueList();
+          return;
+        }
+      }
+
+      state.bookings[idx].status = newStatus;
+      saveBookings();
+      renderQueueList();
+      renderAdminHistory();
+      showToast(`อัปเดตสถานะคิว #${bookingId} เป็น "${newStatus}" เรียบร้อยค่ะ`, 'success');
+    }
+
+    function promptCancelBooking(bookingId) {
+      state.pendingCancelId = bookingId;
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      document.getElementById('confirm-modal-yes-btn').onclick = function() {
+        if (state.pendingCancelId) {
+          updateBookingStatus(state.pendingCancelId, 'ยกเลิกคิว');
+          state.pendingCancelId = null;
+        }
+        closeConfirmModal();
+      };
+    }
+
+    // ==================== 10.1 ระบบประวัติบนเครื่องแอดมิน (Admin History, Edit, Delete, Export/Import) ====================
+    function renderAdminHistory() {
+      const container = document.getElementById('admin-history-container');
+      if (!container) return;
+
+      const searchTerm = (document.getElementById('admin-search-input')?.value || '').trim().toLowerCase();
+      const catFilter = document.getElementById('admin-category-filter')?.value || 'all';
+      const camFilter = document.getElementById('admin-camera-filter')?.value || 'all';
+
+      const list = state.bookings.filter(b => {
+        const cam = CAMERAS.find(c => c.id === b.cameraId);
+        const matchCam = camFilter === 'all' || b.cameraId === camFilter;
+
+        let matchCat = true;
+        if (catFilter === 'active') {
+          matchCat = b.status === 'ยืนยันคิวแล้ว' || b.status === 'รับกล้องแล้ว';
+        } else if (catFilter === 'completed') {
+          matchCat = b.status === 'คืนกล้องเรียบร้อย';
+        } else if (catFilter === 'cancelled') {
+          matchCat = b.status === 'ยกเลิกคิว';
+        }
+
+        const searchableText = [
+          b.id,
+          b.customerName,
+          b.social,
+          b.phone,
+          b.delivery,
+          b.note || '',
+          b.status,
+          cam ? cam.name : ''
+        ].join(' ').toLowerCase();
+
+        const matchSearch = !searchTerm || searchableText.includes(searchTerm);
+        return matchCam && matchCat && matchSearch;
+      });
+
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-10 bg-brand-cream rounded-3xl border-2 border-dashed border-brand-pink/60">
+            <div class="text-3xl mb-2">📂</div>
+            <p class="font-cute font-semibold text-brand-plum">ไม่พบประวัติการจองที่ตรงกับเงื่อนไข</p>
+            <p class="text-xs text-brand-plumLight mt-1">ลองเปลี่ยนคำค้นหาหรือตัวกรองหมวดประวัติใหม่อีกครั้งนะคะ</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = list.map(b => {
+        const cam = CAMERAS.find(c => c.id === b.cameraId);
+        const createdLabel = b.createdAt
+          ? new Date(b.createdAt).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' })
+          : '-';
+
+        return `
+          <div class="rounded-2xl border border-brand-pink/70 bg-white p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="space-y-1 text-xs">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-brand font-bold bg-brand-plum text-white px-2.5 py-0.5 rounded-full">#${b.id}</span>
+                <span class="font-semibold px-2.5 py-0.5 rounded-full ${cam ? cam.badgeBg : 'bg-slate-700 text-white'}">${cam ? cam.shortName : b.cameraId}</span>
+                <span class="font-cute font-bold text-brand-plum bg-brand-pinkSoft px-2.5 py-0.5 rounded-full">${b.status}</span>
+                <span class="font-cute font-bold text-brand-plum">${b.days} วัน • ${b.price} บาท</span>
+                <span class="text-[11px] text-brand-plumLight">• บันทึกเมื่อ: ${createdLabel}</span>
+              </div>
+              <div class="font-cute font-bold text-sm text-brand-plum pt-0.5">
+                ${escapeHTML(b.customerName)} (${escapeHTML(b.social)}) • โทร ${escapeHTML(b.phone)}
+              </div>
+              <div class="text-brand-plumLight">
+                รับ: <strong class="text-brand-plum">${formatThaiDate(b.startDate)} (${b.pickupTime})</strong> → คืน: <strong class="text-brand-plum">${formatThaiDate(b.returnDate)} (${b.returnTime})</strong> • ${escapeHTML(b.delivery)}
+                ${b.note ? `• โน้ต: ${escapeHTML(b.note)}` : ''}
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <button type="button" onclick="openEditScheduleModal('${b.id}')" class="px-3 py-1.5 rounded-xl bg-brand-pinkSoft hover:bg-brand-pink/60 text-brand-plum font-cute font-semibold text-xs border border-brand-pink transition cursor-pointer">
+                ✏️ แก้ไขวัน-เวลา
+              </button>
+              <button type="button" onclick="deleteBookingPermanently('${b.id}')" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-cute font-semibold text-xs border border-rose-200 transition cursor-pointer">
+                🗑️ ลบถาวร
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openEditScheduleModal(bookingId) {
+      const booking = state.bookings.find(b => b.id === bookingId);
+      if (!booking) return;
+
+      document.getElementById('edit-booking-id').value = booking.id;
+      document.getElementById('edit-modal-subtitle').textContent = `#${booking.id} • ${booking.customerName} (${booking.days} วัน)`;
+      document.getElementById('edit-start-date').value = booking.startDate;
+      document.getElementById('edit-pickup-time').value = booking.pickupTime;
+      document.getElementById('edit-return-time').value = booking.returnTime;
+      document.getElementById('edit-note').value = booking.note || '';
+
+      const modal = document.getElementById('edit-schedule-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeEditScheduleModal() {
+      const modal = document.getElementById('edit-schedule-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function handleSaveScheduleEdit(event) {
+      event.preventDefault();
+      const id = document.getElementById('edit-booking-id').value;
+      const newStartDate = document.getElementById('edit-start-date').value;
+      const newPickupTime = document.getElementById('edit-pickup-time').value.trim();
+      const newReturnTime = document.getElementById('edit-return-time').value.trim();
+      const newNote = document.getElementById('edit-note').value.trim();
+
+      const idx = state.bookings.findIndex(b => b.id === id);
+      if (idx === -1) return;
+
+      const target = state.bookings[idx];
+
+      // ตรวจคิวชนกับรายการอื่น (ยกเว้นตัวเอง และคิวที่ยกเลิก) หากสถานะไม่ได้ถูกยกเลิก
+      if (target.status !== 'ยกเลิกคิว') {
+        const requestedDates = new Set(getOccupiedDates(newStartDate, target.days));
+        for (const other of state.bookings) {
+          if (other.id !== id && other.cameraId === target.cameraId && other.status !== 'ยกเลิกคิว') {
+            const otherDates = getOccupiedDates(other.startDate, other.days);
+            const overlap = otherDates.find(d => requestedDates.has(d));
+            if (overlap) {
+              showToast(`ไม่สามารถย้ายไปเริ่มวันที่ ${formatShortThaiDate(newStartDate)} ได้ เพราะวันที่ ${formatShortThaiDate(overlap)} ชนกับคิว #${other.id}`, 'error');
+              return;
+            }
+          }
+        }
+      }
+
+      target.startDate = newStartDate;
+      target.returnDate = addDaysISO(newStartDate, target.days);
+      target.pickupTime = newPickupTime;
+      target.returnTime = newReturnTime;
+      target.note = newNote;
+
+      saveBookings();
+      closeEditScheduleModal();
+      renderAdminHistory();
+      renderQueueList();
+      refreshBookingUI();
+      showToast(`อัปเดตวัน-เวลาของคิว #${id} เรียบร้อยแล้วค่ะ`, 'success');
+    }
+
+    function deleteBookingPermanently(bookingId) {
+      state.bookings = state.bookings.filter(b => b.id !== bookingId);
+      saveBookings();
+      renderAdminHistory();
+      renderQueueList();
+      refreshBookingUI();
+      showToast(`ลบประวัติคิว #${bookingId} ออกจากเครื่องแอดมินเรียบร้อยค่ะ`, 'info');
+    }
+
+    function promptClearAllHistory() {
+      state.pendingCancelId = '__CLEAR_ALL__';
+      const modal = document.getElementById('confirm-modal');
+      const titleEl = modal.querySelector('h4');
+      const descEl = document.getElementById('confirm-modal-desc');
+      const yesBtn = document.getElementById('confirm-modal-yes-btn');
+
+      titleEl.textContent = 'ล้างประวัติทั้งหมดในเครื่องแอดมินใช่ไหมคะ?';
+      descEl.textContent = 'แนะนำให้กด "สำรองไฟล์ JSON" เก็บไว้ก่อนนะคะ หากล้างแล้วประวัติในเครื่องจะถูกลบทั้งหมด';
+      yesBtn.textContent = 'ยืนยันล้างทั้งหมด';
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      yesBtn.onclick = function() {
+        if (state.pendingCancelId === '__CLEAR_ALL__') {
+          state.bookings = [];
+          saveBookings();
+          renderAdminHistory();
+          renderQueueList();
+          refreshBookingUI();
+          showToast('ล้างประวัติการจองในเครื่องแอดมินเรียบร้อยแล้วค่ะ', 'info');
+          state.pendingCancelId = null;
+        }
+        titleEl.textContent = 'ยืนยันการยกเลิกคิวนี้ใช่ไหมคะ?';
+        descEl.textContent = 'เมื่อยกเลิกแล้ว วันที่ดังกล่าวจะกลับเป็นสถานะว่างในปฏิทินทันที';
+        yesBtn.textContent = 'ยืนยันยกเลิกคิว';
+        closeConfirmModal();
+      };
+    }
+
+    function exportBookingsJSON() {
+      const payload = {
+        shop: 'JIWLIWCAMERA',
+        exportedAt: new Date().toISOString(),
+        totalRecords: state.bookings.length,
+        bookings: state.bookings
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8;' });
+      const dateStamp = formatDateISO(new Date());
+      downloadBlob(blob, `JIWLIWCAMERA-History-${dateStamp}.json`);
+      showToast('ดาวน์โหลดไฟล์สำรอง JSON ลงเครื่องแอดมินเรียบร้อยค่ะ 💾', 'success');
+    }
+
+    function exportBookingsCSV() {
+      const headers = [
+        'Booking ID', 'Camera', 'Days', 'Price (THB)', 'Start Date', 'Pickup Time',
+        'Return Date', 'Return Time', 'Customer Name', 'Social', 'Phone',
+        'Delivery', 'Note', 'Status', 'Created At'
+      ];
+
+      const rows = state.bookings.map(b => {
+        const cam = CAMERAS.find(c => c.id === b.cameraId);
+        return [
+          b.id,
+          cam ? cam.name : b.cameraId,
+          b.days,
+          b.price,
+          b.startDate,
+          b.pickupTime,
+          b.returnDate,
+          b.returnTime,
+          b.customerName,
+          b.social,
+          b.phone,
+          b.delivery,
+          b.note || '',
+          b.status,
+          b.createdAt || ''
+        ].map(val => `"${String(val).replace(/"/g, '""')}"`).join(',');
+      });
+
+      // เพิ่ม BOM (\uFEFF) เพื่อให้เปิดใน Microsoft Excel แล้วภาษาไทยไม่เพี้ยน
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const dateStamp = formatDateISO(new Date());
+      downloadBlob(blob, `JIWLIWCAMERA-History-${dateStamp}.csv`);
+      showToast('ส่งออกไฟล์ CSV สำหรับเปิดใน Excel เรียบร้อยค่ะ 📊', 'success');
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+
+    function handleImportFile(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const text = String(e.target.result || '');
+          let importedList = [];
+
+          if (file.name.toLowerCase().endsWith('.json')) {
+            const parsed = JSON.parse(text);
+            importedList = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.bookings) ? parsed.bookings : []);
+          } else if (file.name.toLowerCase().endsWith('.csv')) {
+            importedList = parseCSVToBookings(text);
+          } else {
+            showToast('รองรับเฉพาะไฟล์สำรองนามสกุล .json หรือ .csv เท่านั้นค่ะ', 'error');
+            return;
+          }
+
+          if (!importedList.length) {
+            showToast('ไม่พบรายการจองที่ถูกต้องในไฟล์ที่เลือกค่ะ', 'error');
+            return;
+          }
+
+          // ผสานข้อมูลโดยไม่ให้รหัสจองซ้ำกัน (หากมี ID ตรงกันจะอัปเดตข้อมูลให้ล่าสุด)
+          const mapById = new Map(state.bookings.map(item => [item.id, item]));
+          let addedCount = 0;
+          let updatedCount = 0;
+
+          importedList.forEach(raw => {
+            if (!raw || !raw.id || !raw.startDate) return;
+            const normalized = {
+              id: String(raw.id),
+              cameraId: raw.cameraId === 'a2300' ? 'a2300' : 'a2200',
+              days: Number(raw.days) || 1,
+              price: Number(raw.price) || 89,
+              startDate: String(raw.startDate),
+              returnDate: String(raw.returnDate || addDaysISO(String(raw.startDate), Number(raw.days) || 1)),
+              pickupTime: String(raw.pickupTime || '10:00 น.'),
+              returnTime: String(raw.returnTime || '18:00 น.'),
+              customerName: String(raw.customerName || 'ไม่ระบุชื่อ'),
+              social: String(raw.social || '-'),
+              phone: String(raw.phone || '-'),
+              delivery: String(raw.delivery || 'นัดรับหน้าร้าน / จุดนัดพบ (ฟรี)'),
+              note: String(raw.note || ''),
+              status: String(raw.status || 'ยืนยันคิวแล้ว'),
+              createdAt: raw.createdAt || new Date().toISOString()
+            };
+
+            if (mapById.has(normalized.id)) {
+              updatedCount += 1;
+            } else {
+              addedCount += 1;
+            }
+            mapById.set(normalized.id, normalized);
+          });
+
+          state.bookings = Array.from(mapById.values());
+          saveBookings();
+          renderAdminHistory();
+          renderQueueList();
+          refreshBookingUI();
+          showToast(`นำเข้าข้อมูลสำเร็จ! เพิ่มใหม่ ${addedCount} รายการ อัปเดต ${updatedCount} รายการค่ะ 📥`, 'success');
+        } catch (err) {
+          console.error('Import failed', err);
+          showToast('ไฟล์สำรองไม่ถูกต้องหรือเสียหาย ไม่สามารถนำเข้าได้ค่ะ', 'error');
+        } finally {
+          event.target.value = '';
+        }
+      };
+
+      reader.readAsText(file, 'utf-8');
+    }
+
+    function parseCSVToBookings(csvText) {
+      const cleanText = csvText.replace(/^\uFEFF/, '').trim();
+      const lines = cleanText.split(/\r?\n/);
+      if (lines.length < 2) return [];
+
+      const splitCSVLine = (line) => {
+        const result = [];
+        let current = '';
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') {
+            if (inQuotes && line[i + 1] === '"') {
+              current += '"';
+              i++;
+            } else {
+              inQuotes = !inQuotes;
+            }
+          } else if (ch === ',' && !inQuotes) {
+            result.push(current);
+            current = '';
+          } else {
+            current += ch;
+          }
+        }
+        result.push(current);
+        return result;
+      };
+
+      const bookings = [];
+      for (let i = 1; i < lines.length; i++) {
+        if (!lines[i].trim()) continue;
+        const cols = splitCSVLine(lines[i]);
+        if (cols.length < 9) continue;
+
+        const camNameCol = (cols[1] || '').toLowerCase();
+        const cameraId = camNameCol.includes('a2300') || camNameCol.includes('ฟ้า') ? 'a2300' : 'a2200';
+
+        bookings.push({
+          id: cols[0],
+          cameraId,
+          days: Number(cols[2]) || 1,
+          price: Number(cols[3]) || 89,
+          startDate: cols[4],
+          pickupTime: cols[5] || '10:00 น.',
+          returnDate: cols[6],
+          returnTime: cols[7] || '18:00 น.',
+          customerName: cols[8],
+          social: cols[9] || '-',
+          phone: cols[10] || '-',
+          delivery: cols[11] || 'นัดรับหน้าร้าน / จุดนัดพบ (ฟรี)',
+          note: cols[12] || '',
+          status: cols[13] || 'ยืนยันคิวแล้ว',
+          createdAt: cols[14] || new Date().toISOString()
+        });
+      }
+      return bookings;
+    }
+
+    function promptCancelBooking(bookingId) {
+      state.pendingCancelId = bookingId;
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      document.getElementById('confirm-modal-yes-btn').onclick = function() {
+        if (state.pendingCancelId) {
+          updateBookingStatus(state.pendingCancelId, 'ยกเลิกคิว');
+          state.pendingCancelId = null;
+        }
+        closeConfirmModal();
+      };
+    }
+
+    function closeConfirmModal() {
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // ป้องกัน XSS เมื่อแสดงข้อความที่ผู้ใช้กรอก
+    function escapeHTML(str) {
+      if (!str) return '';
+      return str.replace(/[&<>"']/g, function(m) {
+        return {
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#39;'
+        }[m];
+      });
+    }
+
+    // ==================== 11. เริ่มต้นทำงานเมื่อโหลดหน้าเว็บ ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      initBookings();
+      loadStorageMeta();
+      updateQueueBadge();
+      refreshBookingUI();
+    });
+  </script>
+</body>
+</html>
